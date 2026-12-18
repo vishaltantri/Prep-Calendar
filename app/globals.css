@@ -1,0 +1,367 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #4b5563;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
+  --ring: #3b82f6;
+  --danger: #dc2626;
+  --danger-foreground: #ffffff;
+  --success: #15803d;
+
+  --task-blue: #1d4ed8;
+  --task-green: #15803d;
+  --task-purple: #7e22ce;
+  --task-orange: #c2410c;
+  --task-pink: #be185d;
+  --task-teal: #0f766e;
+  --task-red: #b91c1c;
+  --task-yellow: #a16207;
+
+  /* Landing page animated background */
+  --bg-dot: rgba(71, 85, 105, 0.22);
+  --glow-blue-1: rgba(59, 130, 246, 0.28);
+  --glow-blue-2: rgba(96, 165, 250, 0.2);
+  --glow-accent: rgba(168, 85, 247, 0.18);
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2e;
+  --card-foreground: #e2e8f0;
+  --muted: #18233a;
+  --muted-foreground: #9aa8bd;
+  --border: #223049;
+  --input: #334155;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --accent: #172554;
+  --accent-foreground: #93c5fd;
+  --ring: #60a5fa;
+  --danger: #ef4444;
+  --danger-foreground: #ffffff;
+  --success: #4ade80;
+
+  --task-blue: #93c5fd;
+  --task-green: #86efac;
+  --task-purple: #d8b4fe;
+  --task-orange: #fdba74;
+  --task-pink: #f9a8d4;
+  --task-teal: #5eead4;
+  --task-red: #fca5a5;
+  --task-yellow: #fde047;
+
+  /* Landing page animated background */
+  --bg-dot: rgba(226, 232, 240, 0.2);
+  --glow-blue-1: rgba(59, 130, 246, 0.36);
+  --glow-blue-2: rgba(96, 165, 250, 0.22);
+  --glow-accent: rgba(139, 92, 246, 0.28);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-success: var(--success);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .tc-blue {
+    --tc: var(--task-blue);
+  }
+  .tc-green {
+    --tc: var(--task-green);
+  }
+  .tc-purple {
+    --tc: var(--task-purple);
+  }
+  .tc-orange {
+    --tc: var(--task-orange);
+  }
+  .tc-pink {
+    --tc: var(--task-pink);
+  }
+  .tc-teal {
+    --tc: var(--task-teal);
+  }
+  .tc-red {
+    --tc: var(--task-red);
+  }
+  .tc-yellow {
+    --tc: var(--task-yellow);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: color-mix(in srgb, var(--tc) 14%, var(--card));
+    color: var(--tc);
+    border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+  }
+  .dark .chip {
+    background: color-mix(in srgb, var(--tc) 18%, var(--card));
+  }
+  .task-dot {
+    background: var(--tc);
+  }
+  .task-soft {
+    background: color-mix(in srgb, var(--tc) 14%, var(--card));
+    color: var(--tc);
+  }
+  .task-soft-strong {
+    background: color-mix(in srgb, var(--tc) 22%, var(--card));
+    color: var(--tc);
+  }
+  .task-solid {
+    background: var(--tc);
+  }
+}
+
+@keyframes pc-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pc-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes pc-slide-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-overlay-in {
+  animation: pc-fade-in 150ms ease-out;
+}
+.animate-drawer-right {
+  animation: pc-slide-in-right 200ms ease-out;
+}
+.animate-drawer-bottom {
+  animation: pc-slide-in-bottom 220ms ease-out;
+}
+.animate-pop {
+  animation: pc-pop 140ms ease-out;
+}
+
+/* ============================================================
+   Landing page animated background (components/animated-background.tsx)
+   ============================================================ */
+
+@keyframes pc-grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    /* One full tile (24px): the loop is seamless. */
+    transform: translate3d(24px, 24px, 0);
+  }
+}
+
+@keyframes pc-glow-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(70px, 50px, 0) scale(1.08);
+  }
+}
+
+@keyframes pc-glow-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(-60px, 45px, 0) scale(0.96);
+  }
+}
+
+@keyframes pc-glow-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(45px, -40px, 0) scale(1.1);
+  }
+}
+
+.pc-grid-mask {
+  position: absolute;
+  inset: 0;
+  /* Most visible behind the hero heading and the empty space on its right,
+     fading out toward the edges and the bottom. */
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 42% at 48% 16%,
+    rgba(0, 0, 0, 1) 0,
+    rgba(0, 0, 0, 0.55) 48%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 42% at 48% 16%,
+    rgba(0, 0, 0, 1) 0,
+    rgba(0, 0, 0, 0.55) 48%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.pc-grid {
+  position: absolute;
+  inset: -48px;
+  background-image: radial-gradient(circle, var(--bg-dot) 1.2px, transparent 1.3px);
+  background-size: 24px 24px;
+  animation: pc-grid-drift 44s linear infinite;
+  will-change: transform;
+}
+
+.pc-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+}
+
+.pc-glow-blue-1 {
+  top: -190px;
+  left: -130px;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle at center, var(--glow-blue-1) 0%, transparent 68%);
+  animation: pc-glow-a 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.pc-glow-blue-2 {
+  top: -150px;
+  left: 46%;
+  width: 540px;
+  height: 540px;
+  background: radial-gradient(circle at center, var(--glow-blue-2) 0%, transparent 70%);
+  animation: pc-glow-b 34s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.pc-glow-accent {
+  top: 170px;
+  right: -120px;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle at center, var(--glow-accent) 0%, transparent 70%);
+  animation: pc-glow-c 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Small screens: fewer glows and a smaller blur for smoother scrolling. */
+@media (max-width: 639px) {
+  .pc-glow {
+    filter: blur(40px);
+  }
+  .pc-glow-blue-1 {
+    width: 380px;
+    height: 380px;
+    top: -140px;
+    left: -120px;
+  }
+  .pc-glow-blue-2 {
+    width: 340px;
+    height: 340px;
+    top: -110px;
+    left: 40%;
+  }
+  .pc-glow-accent {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-animated-bg .pc-grid,
+  .pc-animated-bg .pc-glow {
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
