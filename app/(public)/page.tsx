@@ -37,7 +37,7 @@ export default async function LandingPage() {
         <div className="max-w-2xl">
           <span className="chip tc-blue mb-4 rounded-full px-3 py-1 text-xs font-medium">
             <Sparkles className="h-3.5 w-3.5" />
-            Study together, every day
+            Learn together - rise together
           </span>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
             Your daily study plan, all in one calendar.
