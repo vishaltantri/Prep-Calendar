@@ -219,6 +219,9 @@
 .animate-pop {
   animation: pc-pop 140ms ease-out;
 }
+.quote-fade-in {
+  animation: pc-fade-in 600ms ease-out both;
+}
 
 /* ============================================================
    Landing page animated background (components/animated-background.tsx)

@@ -9,6 +9,7 @@ import {
 import { getMonthGrid, monthLabel, parseMonthParam, todayString } from "@/lib/dates";
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { ProgressCard } from "@/components/calendar/progress-card";
+import { QuoteCard } from "@/components/calendar/quote-card";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Calendar" };
@@ -86,6 +87,7 @@ export default async function CalendarPage({
                 sheet. Click a task to see its links.
               </p>
             </div>
+            <QuoteCard />
           </aside>
         </div>
       )}
