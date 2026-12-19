@@ -67,7 +67,7 @@ function sortUsers(users: AdminUserRow[], sort: SortKey): AdminUserRow[] {
   return list;
 }
 
-const GRID = "sm:grid-cols-[1fr_100px_110px_130px_230px]";
+const GRID = "lg:grid-cols-[minmax(0,1fr)_110px_130px_150px_200px]";
 
 export function UserTable({
   users,
@@ -125,14 +125,14 @@ export function UserTable({
           {users.length} {users.length === 1 ? "user" : "users"}
         </p>
         <div className="flex items-center gap-2">
-          <Label htmlFor="user-sort" className="text-xs text-muted-foreground">
+          <Label htmlFor="user-sort" className="mb-0 whitespace-nowrap text-xs text-muted-foreground">
             Sort by
           </Label>
           <Select
             id="user-sort"
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="h-9 w-auto text-sm"
+            className="h-9 w-auto max-w-[260px] text-sm"
           >
             {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
               <option key={key} value={key}>
@@ -144,12 +144,12 @@ export function UserTable({
       </div>
 
       <div
-        className={`hidden ${GRID} gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid`}
+        className={`hidden ${GRID} gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid`}
       >
         <span>User</span>
         <span>Role</span>
-        <span>Personal tasks</span>
-        <span>This week</span>
+        <span className="whitespace-nowrap">Personal tasks</span>
+        <span className="whitespace-nowrap">This week</span>
         <span className="text-right">Action</span>
       </div>
 
@@ -162,7 +162,7 @@ export function UserTable({
           return (
             <li key={user.id}>
               <Card>
-                <CardContent className={`grid gap-2 p-4 sm:gap-3 ${GRID} sm:items-center`}>
+                <CardContent className={`grid gap-2 p-4 sm:gap-3 ${GRID} lg:items-center`}>
                   <div className="flex min-w-0 items-center gap-3">
                     {user.avatar_url ? (
                       <Image
@@ -178,10 +178,10 @@ export function UserTable({
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {name}
+                      <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                        <span className="truncate">{name}</span>
                         {isSelf && (
-                          <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                             You
                           </span>
                         )}
@@ -209,20 +209,20 @@ export function UserTable({
                     </span>
                   </div>
 
-                  <div className="text-xs text-muted-foreground sm:text-sm">
-                    <span className="sm:hidden">Personal tasks: </span>
+                  <div className="text-xs text-muted-foreground lg:text-sm">
+                    <span className="lg:hidden">Personal tasks: </span>
                     <span className="font-semibold text-foreground">{user.personalTasks}</span>
                   </div>
 
-                  <div className="text-xs text-muted-foreground sm:text-sm">
-                    <span className="sm:hidden">This week: </span>
+                  <div className="text-xs text-muted-foreground lg:text-sm">
+                    <span className="lg:hidden">This week: </span>
                     <span className="font-semibold text-foreground">{user.weekPercent}%</span>
                     <span className="ml-1">
                       ({user.weekCompleted}/{user.weekTotal})
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                  <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                     <Button asChild variant="outline" size="sm">
                       <Link href={`/admin/users/${user.id}`}>
                         <Eye className="h-3.5 w-3.5" />

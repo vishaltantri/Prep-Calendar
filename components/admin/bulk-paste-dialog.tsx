@@ -102,7 +102,7 @@ function BulkPasteForm({
                         [index]: e.target.value as LinkType,
                       }))
                     }
-                    className="h-8 w-28 shrink-0 text-xs"
+                    className="h-8 w-32 shrink-0 pl-2.5 pr-8 text-xs"
                   >
                     {TYPES.map((t) => (
                       <option key={t} value={t}>

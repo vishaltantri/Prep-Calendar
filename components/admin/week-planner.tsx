@@ -476,7 +476,7 @@ export function WeekPlanner({
                         aria-label={`Move ${entry.task.title} to another day`}
                         value={entry.scheduled_date}
                         onChange={(e) => void handleMove(entry, e.target.value)}
-                        className="h-8 rounded-lg px-2 text-xs"
+                        className="h-8 rounded-lg pl-2 pr-8 text-xs"
                       >
                         {dayOptions.map((d) => (
                           <option key={d} value={d}>

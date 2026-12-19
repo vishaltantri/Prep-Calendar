@@ -37,7 +37,7 @@ function rangeLabel(entries: AdminPersonalTaskEntry[]): string {
   })`;
 }
 
-const GRID = "sm:grid-cols-[1fr_190px_90px_90px_24px]";
+const GRID = "md:grid-cols-[minmax(0,1fr)_190px_70px_90px_24px]";
 
 export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
   const [openTaskId, setOpenTaskId] = React.useState<string | null>(null);
@@ -56,10 +56,10 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
   return (
     <div className="space-y-2">
       <div
-        className={`hidden ${GRID} gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid`}
+        className={`hidden ${GRID} gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
       >
         <span>Task</span>
-        <span>Scheduled days</span>
+        <span className="whitespace-nowrap">Scheduled days</span>
         <span>Links</span>
         <span>Status</span>
         <span />
@@ -79,7 +79,7 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
                     type="button"
                     onClick={() => setOpenTaskId(task.id)}
                     aria-label={`View entries for ${task.title}`}
-                    className={`grid w-full gap-2 p-4 text-left transition hover:bg-muted/40 sm:gap-3 ${GRID} sm:items-center`}
+                    className={`grid w-full gap-2 p-4 text-left transition hover:bg-muted/40 sm:gap-3 ${GRID} md:items-center`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span
@@ -94,9 +94,13 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
                         )}
                       </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">{rangeLabel(entries)}</span>
+                    <span className="min-w-0 text-xs text-muted-foreground">
+                      <span className="mr-1 md:hidden">Days: </span>
+                      {rangeLabel(entries)}
+                    </span>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Link2 className="h-3.5 w-3.5" />
+                      <span className="mr-1 md:hidden">Links: </span>
                       {linkCount}
                     </span>
                     <span className="text-xs">
@@ -108,7 +112,7 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
                         <span className="text-muted-foreground">Active</span>
                       )}
                     </span>
-                    <ChevronRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
+                    <ChevronRight className="hidden h-4 w-4 text-muted-foreground md:block" />
                   </button>
                 </CardContent>
               </Card>
