@@ -1,12 +1,75 @@
 "use client";
 
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check, User } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { chipClass, colorClass } from "@/lib/colors";
 import { dayAriaLabel, dayOfMonth, formatShortDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { CalendarEntry } from "@/lib/types";
+
+function EntryList({
+  entries,
+  completed,
+  onSelect,
+}: {
+  entries: CalendarEntry[];
+  completed: Set<string>;
+  onSelect: (entry: CalendarEntry) => void;
+}) {
+  const groups: { label: string; items: CalendarEntry[] }[] = [
+    { label: "Team", items: entries.filter((e) => e.owner_id === null) },
+    { label: "Mine", items: entries.filter((e) => e.owner_id !== null) },
+  ].filter((g) => g.items.length > 0);
+
+  return (
+    <div className="space-y-2">
+      {groups.map((group) => (
+        <div key={group.label}>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {group.label}
+          </p>
+          <ul className="space-y-1.5">
+            {group.items.map((entry) => {
+              const done = completed.has(entry.id);
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(entry)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={cn(
+                          "h-2 w-2 shrink-0 rounded-full",
+                          colorClass(entry.task.color),
+                          "task-dot",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "truncate text-sm font-medium",
+                          done && "line-through opacity-70",
+                        )}
+                      >
+                        {entry.task.title}
+                      </span>
+                      {done && <Check className="h-3.5 w-3.5 shrink-0 text-success" />}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {entry.resources.length} {entry.resources.length === 1 ? "link" : "links"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function DayCell({
   date,
@@ -125,6 +188,7 @@ export function DayCell({
           <div className="hidden min-w-0 flex-col gap-1 sm:flex">
             {visibleChips.map((entry) => {
               const done = completed.has(entry.id);
+              const personal = entry.owner_id !== null;
               return (
                 <button
                   key={entry.id}
@@ -136,13 +200,19 @@ export function DayCell({
                   }}
                   className={cn(
                     chipClass(entry.task.color),
+                    personal && "border-dashed",
                     "w-full min-w-0 items-center rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight transition hover:brightness-95",
                     done && "opacity-70",
                   )}
-                  title={entry.task.title}
+                  title={personal ? `${entry.task.title} · Mine` : entry.task.title}
                 >
-                  {done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                  {personal ? (
+                    <User className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
                   <span className={cn("truncate", done && "line-through")}>{entry.task.title}</span>
+                  {personal && done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -176,45 +246,14 @@ export function DayCell({
         {entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">No tasks scheduled.</p>
         ) : (
-          <ul className="space-y-1.5">
-            {entries.map((entry) => {
-              const done = completed.has(entry.id);
-              return (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHoverOpen(false);
-                      onOpenEntry(entry);
-                    }}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={cn(
-                          "h-2 w-2 shrink-0 rounded-full",
-                          colorClass(entry.task.color),
-                          "task-dot",
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "truncate text-sm font-medium",
-                          done && "line-through opacity-70",
-                        )}
-                      >
-                        {entry.task.title}
-                      </span>
-                      {done && <Check className="h-3.5 w-3.5 shrink-0 text-success" />}
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {entry.resources.length} {entry.resources.length === 1 ? "link" : "links"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <EntryList
+            entries={entries}
+            completed={completed}
+            onSelect={(entry) => {
+              setHoverOpen(false);
+              onOpenEntry(entry);
+            }}
+          />
         )}
       </PopoverContent>
     </Popover>

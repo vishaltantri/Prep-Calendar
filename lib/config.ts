@@ -14,3 +14,11 @@ export const ALLOW_FUTURE_COMPLETION = true;
 
 /** Link shown in the footer. */
 export const GITHUB_URL = process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com";
+
+/** If false, personal tasks are hidden (calendar filter, /my-plan, admin views). */
+export const ENABLE_PERSONAL_TASKS =
+  process.env.NEXT_PUBLIC_ENABLE_PERSONAL_TASKS !== "false";
+
+/** Database also enforces both limits (see the personal tasks migration). */
+export const MAX_ACTIVE_PERSONAL_TASKS = 20;
+export const MAX_RESOURCES_PER_ENTRY = 20;

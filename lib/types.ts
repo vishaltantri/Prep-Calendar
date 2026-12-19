@@ -1,5 +1,11 @@
 export type Role = "user" | "admin";
 
+/** "team" = shared tasks managed by admins; "personal" = a user's own tasks. */
+export type Scope = "team" | "personal";
+
+/** Calendar filter stored in ?scope=. */
+export type CalendarScope = "all" | "team" | "mine";
+
 export type TaskColor =
   | "blue"
   | "green"
@@ -15,6 +21,7 @@ export type LinkType = "video" | "article" | "problem" | "other";
 export interface Profile {
   id: string;
   display_name: string | null;
+  email?: string | null;
   avatar_url: string | null;
   role: Role;
   created_at: string;
@@ -28,6 +35,7 @@ export interface Task {
   category: string | null;
   archived: boolean;
   created_at: string;
+  owner_id: string | null;
 }
 
 export interface Resource {
@@ -44,6 +52,7 @@ export interface CalendarEntry {
   task_id: string;
   scheduled_date: string;
   note: string | null;
+  owner_id: string | null;
   task: {
     id: string;
     title: string;
@@ -59,6 +68,7 @@ export interface AdminEntry {
   task_id: string;
   scheduled_date: string;
   note: string | null;
+  owner_id: string | null;
   task: {
     id: string;
     title: string;

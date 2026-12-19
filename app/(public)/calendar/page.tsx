@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import {
+  getCalendarEntriesForRange,
   getCompletedEntryIds,
-  getEntriesForRange,
   getProgressSummary,
 } from "@/lib/data";
 import { getMonthGrid, monthLabel, parseMonthParam, todayString } from "@/lib/dates";
+import { normalizeCalendarScope } from "@/lib/scope";
+import { ENABLE_PERSONAL_TASKS } from "@/lib/config";
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { ProgressCard } from "@/components/calendar/progress-card";
 import { QuoteCard } from "@/components/calendar/quote-card";
@@ -18,26 +20,29 @@ export const dynamic = "force-dynamic";
 export default async function CalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string }>;
+  searchParams: Promise<{ m?: string; scope?: string }>;
 }) {
   const params = await searchParams;
   const today = todayString();
   const month = parseMonthParam(params.m, today);
   const grid = getMonthGrid(month);
 
-  let entries = [] as Awaited<ReturnType<typeof getEntriesForRange>>;
+  let entries = [] as Awaited<ReturnType<typeof getCalendarEntriesForRange>>;
   let completedIds: string[] = [];
   let progress = null as Awaited<ReturnType<typeof getProgressSummary>> | null;
   let isLoggedIn = false;
+  let userId: string | null = null;
   let loadError: string | null = null;
 
   try {
     const { supabase, user } = await getSession();
     isLoggedIn = Boolean(user);
-    entries = await getEntriesForRange(supabase, grid.rangeStart, grid.rangeEnd);
+    userId = user?.id ?? null;
+    // Team entries + only this user's personal entries (never other users').
+    entries = await getCalendarEntriesForRange(supabase, grid.rangeStart, grid.rangeEnd, userId);
     const completed = await getCompletedEntryIds(
       supabase,
-      user?.id ?? null,
+      userId,
       entries.map((e) => e.id),
     );
     completedIds = [...completed];
@@ -45,6 +50,8 @@ export default async function CalendarPage({
   } catch (err) {
     loadError = err instanceof Error ? err.message : "Could not load the calendar.";
   }
+
+  const scope = normalizeCalendarScope(params.scope, isLoggedIn && ENABLE_PERSONAL_TASKS);
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
@@ -75,6 +82,9 @@ export default async function CalendarPage({
               completedIds={completedIds}
               today={today}
               isLoggedIn={isLoggedIn}
+              userId={userId}
+              scope={scope}
+              enablePersonalTasks={ENABLE_PERSONAL_TASKS}
             />
           </div>
           <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">

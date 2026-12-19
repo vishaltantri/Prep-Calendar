@@ -4,155 +4,38 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { createTask, deleteTask, setTaskArchived, updateTask } from "@/app/admin/actions";
+import { deleteTask, setTaskArchived } from "@/app/actions/planning";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import { TASK_COLORS, TASK_COLOR_LABELS, chipClass, colorClass } from "@/lib/colors";
-import type { Task } from "@/lib/types";
+import { chipClass, colorClass } from "@/lib/colors";
+import type { Scope, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { TaskFormDialog } from "./task-form";
 
 export interface TaskWithCount extends Task {
   entryCount: number;
 }
 
-function TaskFormBody({
-  task,
-  onDone,
-  onCancel,
+export function TaskManager({
+  tasks,
+  scope = "team",
+  heading = "Task library",
+  subheading = "Reusable templates. Schedule them from the planner or the schedule page.",
+  emptyText = 'No tasks yet. Create your first task, like "DSA" or "Web Dev".',
+  autoOpenNew = false,
+  headingLevel = "h1",
 }: {
-  task: Task | null;
-  onDone: () => void;
-  onCancel: () => void;
+  tasks: TaskWithCount[];
+  scope?: Scope;
+  heading?: string;
+  subheading?: string;
+  emptyText?: string;
+  autoOpenNew?: boolean;
+  headingLevel?: "h1" | "h2";
 }) {
   const router = useRouter();
-  const [title, setTitle] = React.useState(task?.title ?? "");
-  const [description, setDescription] = React.useState(task?.description ?? "");
-  const [category, setCategory] = React.useState(task?.category ?? "");
-  const [color, setColor] = React.useState(task?.color ?? "blue");
-  const [busy, setBusy] = React.useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim()) {
-      toast.error("Title is required.");
-      return;
-    }
-    setBusy(true);
-    const input = {
-      ...(task ? { id: task.id } : {}),
-      title,
-      description,
-      category,
-      color,
-    };
-    const res = task ? await updateTask(input) : await createTask(input);
-    setBusy(false);
-    if (res.ok) {
-      toast.success(res.message);
-      onDone();
-      router.refresh();
-    } else {
-      toast.error(res.message);
-    }
-  }
-
-  return (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="task-title">Title</Label>
-            <Input
-              id="task-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. DSA, Web Dev, Machine Learning"
-              maxLength={100}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="task-category">Category (optional)</Label>
-            <Input
-              id="task-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Practice, Theory"
-              maxLength={50}
-            />
-          </div>
-          <div>
-            <Label htmlFor="task-description">Description (optional)</Label>
-            <Textarea
-              id="task-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What to focus on"
-              maxLength={1000}
-            />
-          </div>
-          <div>
-            <Label>Colour</Label>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Task colour">
-              {TASK_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={TASK_COLOR_LABELS[c]}
-                  aria-pressed={color === c}
-                  onClick={() => setColor(c)}
-                  className={cn(
-                    colorClass(c),
-                    "task-solid h-8 w-8 rounded-full transition",
-                    color === c
-                      ? "ring-2 ring-[var(--ring)] ring-offset-2 ring-offset-[var(--card)]"
-                      : "opacity-80 hover:opacity-100",
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? "Saving..." : task ? "Save changes" : "Create task"}
-            </Button>
-          </div>
-        </form>
-  );
-}
-
-function TaskFormDialog({
-  open,
-  onOpenChange,
-  task,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  task: Task | null;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={task ? "Edit task" : "New task"} description="A reusable task template.">
-        {open && (
-          <TaskFormBody
-            key={task?.id ?? "new"}
-            task={task}
-            onDone={() => onOpenChange(false)}
-            onCancel={() => onOpenChange(false)}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
-  const router = useRouter();
-  const [formOpen, setFormOpen] = React.useState(false);
+  const [formOpen, setFormOpen] = React.useState(autoOpenNew);
   const [editing, setEditing] = React.useState<Task | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<TaskWithCount | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -160,6 +43,7 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
 
   const visible = tasks.filter((t) => (showArchived ? true : !t.archived));
   const archivedCount = tasks.filter((t) => t.archived).length;
+  const HeadingTag = headingLevel;
 
   function openCreate() {
     setEditing(null);
@@ -172,7 +56,7 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
   }
 
   async function handleArchive(task: TaskWithCount) {
-    const res = await setTaskArchived({ id: task.id, archived: !task.archived });
+    const res = await setTaskArchived(scope, { id: task.id, archived: !task.archived });
     if (res.ok) {
       toast.success(res.message);
       router.refresh();
@@ -184,7 +68,7 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
   async function handleDelete() {
     if (!deleteTarget) return;
     setBusy(true);
-    const res = await deleteTask({ id: deleteTarget.id });
+    const res = await deleteTask(scope, { id: deleteTarget.id });
     setBusy(false);
     if (res.ok) {
       toast.success(res.message);
@@ -199,10 +83,8 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Task library</h1>
-          <p className="text-sm text-muted-foreground">
-            Reusable templates. Schedule them from the planner or the schedule page.
-          </p>
+          <HeadingTag className="text-2xl font-bold tracking-tight">{heading}</HeadingTag>
+          <p className="text-sm text-muted-foreground">{subheading}</p>
         </div>
         <div className="flex items-center gap-2">
           {archivedCount > 0 && (
@@ -220,7 +102,7 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
       {visible.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            No tasks yet. Create your first task, like &quot;DSA&quot; or &quot;Web Dev&quot;.
+            {emptyText}
           </CardContent>
         </Card>
       ) : (
@@ -285,7 +167,7 @@ export function TaskManager({ tasks }: { tasks: TaskWithCount[] }) {
         </ul>
       )}
 
-      <TaskFormDialog open={formOpen} onOpenChange={setFormOpen} task={editing} />
+      <TaskFormDialog open={formOpen} onOpenChange={setFormOpen} task={editing} scope={scope} />
 
       <ConfirmDialog
         open={deleteTarget !== null}

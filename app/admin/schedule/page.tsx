@@ -13,6 +13,7 @@ export default async function AdminSchedulePage() {
   const { data, error } = await supabase
     .from("tasks")
     .select("*")
+    .is("owner_id", null)
     .eq("archived", false)
     .order("title", { ascending: true });
   if (error) throw new Error(`Could not load tasks: ${error.message}`);

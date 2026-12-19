@@ -10,8 +10,12 @@ export default async function AdminTasksPage() {
 
   const [{ data: taskRows, error: taskError }, { data: entryRows, error: entryError }] =
     await Promise.all([
-      supabase.from("tasks").select("*").order("created_at", { ascending: true }),
-      supabase.from("entries").select("task_id"),
+      supabase
+        .from("tasks")
+        .select("*")
+        .is("owner_id", null)
+        .order("created_at", { ascending: true }),
+      supabase.from("entries").select("task_id").is("owner_id", null),
     ]);
 
   if (taskError) throw new Error(`Could not load tasks: ${taskError.message}`);

@@ -3,13 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { addLink, addLinksToEntries, updateLink } from "@/app/admin/actions";
+import { addLink, addLinksToEntries, updateLink } from "@/app/actions/planning";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
 import { detectLinkType, LINK_TYPE_LABELS } from "@/lib/linkType";
 import { normalizeUrl } from "@/lib/bulkPaste";
-import type { LinkType, Resource } from "@/lib/types";
+import type { LinkType, Resource, Scope } from "@/lib/types";
 
 export type LinkEditorTarget =
   | { mode: "add"; entryId: string; entryCount?: number }
@@ -18,7 +18,15 @@ export type LinkEditorTarget =
 
 const TYPES: LinkType[] = ["video", "article", "problem", "other"];
 
-function LinkForm({ target, onClose }: { target: LinkEditorTarget; onClose: () => void }) {
+function LinkForm({
+  target,
+  scope,
+  onClose,
+}: {
+  target: LinkEditorTarget;
+  scope: Scope;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const editing = target.mode === "edit" ? target.resource : null;
   const [title, setTitle] = React.useState(editing?.title ?? "");
@@ -48,11 +56,11 @@ function LinkForm({ target, onClose }: { target: LinkEditorTarget; onClose: () =
     setBusy(true);
     let res;
     if (target.mode === "edit") {
-      res = await updateLink({ id: target.resource.id, title, url: cleanUrl, type });
+      res = await updateLink(scope, { id: target.resource.id, title, url: cleanUrl, type });
     } else if (target.mode === "add") {
-      res = await addLink({ entryId: target.entryId, title, url: cleanUrl, type });
+      res = await addLink(scope, { entryId: target.entryId, title, url: cleanUrl, type });
     } else {
-      res = await addLinksToEntries({
+      res = await addLinksToEntries(scope, {
         entryIds: target.entryIds,
         links: [{ title, url: cleanUrl, type }],
       });
@@ -124,9 +132,11 @@ function LinkForm({ target, onClose }: { target: LinkEditorTarget; onClose: () =
 export function LinkEditorDialog({
   target,
   onClose,
+  scope = "team",
 }: {
   target: LinkEditorTarget | null;
   onClose: () => void;
+  scope?: Scope;
 }) {
   const heading =
     target?.mode === "edit"
@@ -149,6 +159,7 @@ export function LinkEditorDialog({
           <LinkForm
             key={target.mode === "edit" ? `edit-${target.resource.id}` : `new-${target.mode}`}
             target={target}
+            scope={scope}
             onClose={onClose}
           />
         )}

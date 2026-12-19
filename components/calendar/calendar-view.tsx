@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { toggleCompletion } from "@/app/actions/completion";
 import { Button } from "@/components/ui/button";
 import { addDaysStr, monthParamOf, shiftMonth, weekdayLabels } from "@/lib/dates";
-import type { CalendarEntry } from "@/lib/types";
+import { filterEntriesByScope } from "@/lib/scope";
+import type { CalendarEntry, CalendarScope } from "@/lib/types";
 import { DayCell } from "./day-cell";
 import { DaySheet } from "./day-sheet";
 import { TaskDrawer } from "./task-drawer";
@@ -20,6 +21,9 @@ export function CalendarView({
   completedIds,
   today,
   isLoggedIn,
+  userId,
+  scope,
+  enablePersonalTasks,
 }: {
   month: string;
   days: string[];
@@ -27,6 +31,9 @@ export function CalendarView({
   completedIds: string[];
   today: string;
   isLoggedIn: boolean;
+  userId: string | null;
+  scope: CalendarScope;
+  enablePersonalTasks: boolean;
 }) {
   const router = useRouter();
   const [completed, setCompleted] = React.useState<Set<string>>(() => new Set(completedIds));
@@ -43,11 +50,16 @@ export function CalendarView({
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const gridRef = React.useRef<HTMLDivElement>(null);
 
+  const visibleEntries = React.useMemo(
+    () => filterEntriesByScope(entries, scope, userId),
+    [entries, scope, userId],
+  );
+
   const entriesByDate = React.useMemo(() => {
     const map: Record<string, CalendarEntry[]> = {};
-    for (const entry of entries) (map[entry.scheduled_date] ??= []).push(entry);
+    for (const entry of visibleEntries) (map[entry.scheduled_date] ??= []).push(entry);
     return map;
-  }, [entries]);
+  }, [visibleEntries]);
 
   const selectedEntry = React.useMemo(
     () => entries.find((e) => e.id === drawerEntryId) ?? null,
@@ -134,29 +146,93 @@ export function CalendarView({
   }
 
   const todayMonth = monthParamOf(today);
+  const canUseMine = isLoggedIn && enablePersonalTasks;
+  const canAddPersonal = isLoggedIn && enablePersonalTasks;
+
+  function monthHref(m: string, targetScope: CalendarScope = scope) {
+    const s = targetScope === "all" ? "" : `&scope=${targetScope}`;
+    return `/calendar?m=${m}${s}`;
+  }
+
+  function setScope(next: CalendarScope) {
+    router.push(monthHref(month, next), { scroll: false });
+  }
+
+  const scopeOptions: { value: CalendarScope; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "team", label: "Team" },
+    ...(canUseMine ? [{ value: "mine" as CalendarScope, label: "Mine" }] : []),
+  ];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <Button asChild variant="outline" size="icon" aria-label="Previous month">
-            <Link href={`/calendar?m=${shiftMonth(month, -1)}`}>
+            <Link href={monthHref(shiftMonth(month, -1))}>
               <ChevronLeft className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild variant="outline" size="icon" aria-label="Next month">
-            <Link href={`/calendar?m=${shiftMonth(month, 1)}`}>
+            <Link href={monthHref(shiftMonth(month, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild variant={month === todayMonth ? "default" : "outline"} size="sm">
-            <Link href={`/calendar?m=${todayMonth}`}>Today</Link>
+            <Link href={monthHref(todayMonth)}>Today</Link>
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           Tap a day for details · Use arrow keys to move
         </p>
       </div>
+
+      {enablePersonalTasks && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Filter tasks"
+            className="inline-flex rounded-xl border border-border bg-card p-1"
+          >
+            {scopeOptions.map((option) => {
+              const active = scope === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setScope(option.value)}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          {canAddPersonal ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/my-plan?new=1">
+                <UserPlus className="h-4 w-4" />
+                Add my task
+              </Link>
+            </Button>
+          ) : !isLoggedIn ? (
+            <p className="text-xs text-muted-foreground">
+              <Link
+                href="/login?next=/calendar"
+                className="font-medium text-primary hover:underline"
+              >
+                Log in
+              </Link>{" "}
+              to add your own tasks
+            </p>
+          ) : null}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:p-3">
         <div className="grid grid-cols-7 gap-1 pb-1">
@@ -210,6 +286,8 @@ export function CalendarView({
           if (!open) setDrawerEntryId(null);
         }}
         isLoggedIn={isLoggedIn}
+        userId={userId}
+        enablePersonalTasks={enablePersonalTasks}
         completed={selectedEntry ? completed.has(selectedEntry.id) : false}
         pending={selectedEntry ? pending.has(selectedEntry.id) : false}
         onToggle={handleToggle}

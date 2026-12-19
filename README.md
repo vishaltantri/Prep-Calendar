@@ -8,12 +8,14 @@ Built with **Next.js (App Router) + TypeScript**, **Tailwind CSS**, **Supabase**
 
 - **Public landing page** (`/`) with today's tasks preview.
 - **Calendar** (`/calendar`) — month grid with Monday week start, URL-shareable month (`?m=2027-01`), task chips, hover popover on desktop, bottom sheet on mobile, task detail drawer with links. Guests can browse; only logged-in users can mark tasks done.
-- **Progress** — completion toggle with optimistic UI and rollback, weekly/monthly counts and a current streak.
+- **Progress** — completion toggle with optimistic UI and rollback, weekly/monthly counts and a current streak (team tasks plus your own personal tasks).
+- **Personal tasks** — logged-in users plan their own tasks at `/my-plan` (same week planner, scheduler and links), filter the calendar by All / Team / Mine (`?scope=`), and see personal tasks with a user icon and a dashed border. Guests see team tasks only. Personal rows carry an `owner_id`; an admin's calendar shows only the admin's own personal rows. Set `NEXT_PUBLIC_ENABLE_PERSONAL_TASKS=false` to hide the feature.
+- **My Plan** (`/my-plan`) — personal week planner, scheduler and task library. Requires login.
 - **Admin panel** (`/admin`):
   - **Weekly planner** (`/admin/week`) — 7-column week, add/edit/delete links, drag-and-drop reorder, move entries between days, bulk paste URLs, "add same link to selected entries", "copy last week".
   - **Schedule** (`/admin/schedule`) — pick a task, weekdays, date range (or "repeat for N weeks"), preview exact dates, confirm. Re-running a schedule is idempotent (no duplicates).
   - **Task library** (`/admin/tasks`) — create, edit, archive, delete tasks (with warning about affected entries).
-  - **Users** (`/admin/users`) — promote/demote admins; the last admin cannot be demoted.
+  - **Users** (`/admin/users`) — personal task count and this week's completion % per user, a sort control, a read-only user page (`/admin/users/[id]`) with team/personal progress, the user's personal tasks and a 14-day activity list, plus promote/demote (the last admin cannot be demoted).
 - Light/dark mode (system default), mobile-first layout (works at 360px), keyboard navigation on the calendar grid, ARIA labels, toasts, skeleton loaders.
 
 ## Project structure
@@ -22,29 +24,36 @@ Built with **Next.js (App Router) + TypeScript**, **Tailwind CSS**, **Supabase**
 app/
   (public)/page.tsx           landing
   (public)/calendar/page.tsx  calendar
+  (public)/my-plan/page.tsx   personal plan (login required)
   (public)/login/page.tsx     login
   auth/callback/route.ts      OAuth + magic link callback
   auth/signout/route.ts       logout
   actions/completion.ts       toggle completion server action
-  admin/                      guarded admin layout + pages
-  admin/actions.ts            admin server actions (zod validated)
+  actions/planning.ts         scoped team/personal server actions (zod validated)
+  admin/                      guarded admin layout + pages (incl. users/[id] detail)
+  admin/actions.ts            team-scope wrappers + setUserRole
 components/
   calendar/                   MonthGrid pieces, DayCell, DaySheet, TaskDrawer, ProgressCard
-  admin/                      WeekPlanner, ScheduleForm, LinkEditor, BulkPasteDialog, TaskManager, UserTable
+  admin/                      WeekPlanner, ScheduleForm, LinkEditor, BulkPasteDialog, TaskManager, TaskForm, UserTable, PersonalTasksTable, UserRoleControl
+  personal/                   MyPlanView
   ui/                         shadcn-style components
 lib/
   supabase/                   browser, server and middleware clients
   dates.ts                    month/week helpers, time zone config
   recurrence.ts               weekday + date-range expansion
   streak.ts                   streak calculation
+  progress.ts                 week/month/overall completion rate + streak, split team/personal
+  scope.ts                    scope helpers (calendar filter, entry ownership)
   linkType.ts                 domain to link type detection
   bulkPaste.ts                bulk paste parsing + URL validation
   validators.ts               zod schemas
   config.ts                   app constants (time zone, week start, future completion flag)
 supabase/
   migrations/20260101000000_init.sql   tables, triggers, is_admin(), RLS policies
+  migrations/20260102000000_personal_tasks.sql  personal tasks: owner_id, RLS, triggers, limits
+  tests/personal_tasks_rls.sql         manual RLS check script (Supabase SQL Editor)
   seed.sql                             sample data
-tests/                        unit tests (recurrence, streak, dates, links)
+tests/                        unit tests (recurrence, streak, dates, links, progress/scope)
 ```
 
 ## Local setup
@@ -99,7 +108,11 @@ NEXT_PUBLIC_GITHUB_URL=https://github.com/your-username/prep-calendar
 
 Open the Supabase **SQL Editor**, paste the contents of `supabase/migrations/20260101000000_init.sql`, and run it. This creates the tables, the profile trigger, the `is_admin()` helper, the role-protection trigger and all Row Level Security policies.
 
+Then run `supabase/migrations/20260102000000_personal_tasks.sql` the same way. It adds `owner_id` to `tasks` and `entries`, triggers that enforce ownership and limits, and the updated RLS policies. Existing rows stay team tasks. It is safe to run once on a live database.
+
 Optional: run `supabase/seed.sql` afterwards to add sample tasks, entries and links.
+
+Optional security check: run `supabase/tests/personal_tasks_rls.sql` in the SQL Editor. It runs in a transaction and rolls back, so it leaves no data. It must end with `PERSONAL TASK RLS CHECKS PASSED`. It also checks the task and link limits; the Next.js unit tests are separate.
 
 ### 3. Set up Auth
 
@@ -146,6 +159,8 @@ All in `lib/config.ts`:
 - `WEEK_START` — `1` (Monday). Change to `0` for Sunday.
 - `ALLOW_FUTURE_COMPLETION` — `true` by default. Set to `false` to only allow ticking tasks on or before their scheduled day.
 - `GITHUB_URL` (env `NEXT_PUBLIC_GITHUB_URL`) — footer link.
+- `ENABLE_PERSONAL_TASKS` (env `NEXT_PUBLIC_ENABLE_PERSONAL_TASKS`, default `true`) — set to `false` to hide personal tasks (calendar filter, `/my-plan`, My Plan link, personal actions).
+- `MAX_ACTIVE_PERSONAL_TASKS = 20` and `MAX_RESOURCES_PER_ENTRY = 20` — the database enforces the same limits with clear error messages (see the personal tasks migration).
 
 Task colours are a fixed palette of 8 (`blue`, `green`, `purple`, `orange`, `pink`, `teal`, `red`, `yellow`) defined as CSS variables in `app/globals.css` for both light and dark mode.
 
@@ -153,20 +168,24 @@ Task colours are a fixed palette of 8 (`blue`, `green`, `purple`, `orange`, `pin
 
 - Tables: `profiles`, `tasks`, `entries`, `resources`, `completions`.
 - RLS is enabled on every table.
-  - `tasks`, `entries`, `resources`: readable by anyone (including anonymous); writes only for admins (`is_admin()`).
+  - Team rows have `owner_id is null`; personal rows have `owner_id` set to their owner.
+  - `tasks`, `entries`, `resources`: team rows are readable by anyone (including anonymous); personal rows are readable by their owner and by admins (read-only). Team writes are admin only; personal writes are owner only. An admin can never update or delete another user's personal rows. Resources follow the write and read rules of their entry.
+  - Triggers on `tasks` and `entries`: an insert by a non-admin forces `owner_id = auth.uid()` (so a normal user can never make a team task or a task owned by someone else); an update can never change `owner_id`.
+  - Limits (triggers, clear messages): at most 20 active personal tasks per user; at most 20 links per entry.
   - `profiles`: users read/update their own row; admins read all and change roles. A trigger prevents non-admins from changing `role` or `email` on their own row.
-  - `completions`: users select/insert/delete only their own rows; admins can select all (for the Users page).
+  - `completions`: users select/insert/delete only their own rows (and only for entries they can see); admins can select all (for the Users page).
 - `/admin/*` is also guarded in `middleware.ts` and in the admin layout on the server; non-admins are redirected.
 - Note: `profiles` has an extra `email` column (filled by the signup trigger) so the Users page can show each user's email. It is not editable by users.
 
 ## Deploy on free tiers (Vercel + Supabase)
 
 1. Push this repository to GitHub.
-2. In Supabase: run the migration (step 2), enable Google/email auth, and set **Site URL** and **Redirect URLs** to your Vercel domain plus `https://your-app.vercel.app/auth/callback`.
+2. In Supabase: run both migrations in order (step 2), enable Google/email auth, and set **Site URL** and **Redirect URLs** to your Vercel domain plus `https://your-app.vercel.app/auth/callback`.
 3. In [Vercel](https://vercel.com) (Hobby plan), import the repo and add environment variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `NEXT_PUBLIC_APP_TIMEZONE` (default `Asia/Kolkata`)
+   - `NEXT_PUBLIC_ENABLE_PERSONAL_TASKS` (optional, default `true`)
    - `NEXT_PUBLIC_GITHUB_URL` (optional)
 4. Deploy. Sign in once, then promote yourself with the SQL from step 4.
 5. Confirm no paid services are used: Vercel Hobby, Supabase Free, Google OAuth (free).

@@ -25,6 +25,7 @@ export default async function AdminWeekPage({
     task_id: e.task_id,
     scheduled_date: e.scheduled_date,
     note: e.note,
+    owner_id: e.owner_id,
     task: {
       id: e.task.id,
       title: e.task.title,

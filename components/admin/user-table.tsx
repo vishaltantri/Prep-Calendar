@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield, User, UserCog } from "lucide-react";
+import { Eye, Shield, User, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { setUserRole } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Label, Select } from "@/components/ui/input";
 import type { Role } from "@/lib/types";
 
 export interface AdminUserRow {
@@ -19,7 +21,53 @@ export interface AdminUserRow {
   role: Role;
   created_at: string;
   completions: number;
+  personalTasks: number;
+  weekCompleted: number;
+  weekTotal: number;
+  weekPercent: number;
 }
+
+type SortKey = "week" | "name" | "tasks" | "completed" | "newest";
+
+const SORT_LABELS: Record<SortKey, string> = {
+  week: "This week's completion (high to low)",
+  name: "Name (A-Z)",
+  tasks: "Personal tasks (most first)",
+  completed: "Completed tasks (most first)",
+  newest: "Newest first",
+};
+
+function displayName(user: AdminUserRow): string {
+  return user.display_name || user.email || "Unnamed user";
+}
+
+function sortUsers(users: AdminUserRow[], sort: SortKey): AdminUserRow[] {
+  const list = [...users];
+  if (sort === "week") {
+    list.sort(
+      (a, b) =>
+        b.weekPercent - a.weekPercent ||
+        b.weekCompleted - a.weekCompleted ||
+        displayName(a).localeCompare(displayName(b)),
+    );
+  } else if (sort === "name") {
+    list.sort((a, b) => displayName(a).localeCompare(displayName(b)));
+  } else if (sort === "tasks") {
+    list.sort(
+      (a, b) =>
+        b.personalTasks - a.personalTasks || displayName(a).localeCompare(displayName(b)),
+    );
+  } else if (sort === "completed") {
+    list.sort(
+      (a, b) => b.completions - a.completions || displayName(a).localeCompare(displayName(b)),
+    );
+  } else {
+    list.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  }
+  return list;
+}
+
+const GRID = "sm:grid-cols-[1fr_100px_110px_130px_230px]";
 
 export function UserTable({
   users,
@@ -29,10 +77,12 @@ export function UserTable({
   currentUserId: string;
 }) {
   const router = useRouter();
+  const [sort, setSort] = React.useState<SortKey>("week");
   const [target, setTarget] = React.useState<{ user: AdminUserRow; role: Role } | null>(null);
   const [busy, setBusy] = React.useState(false);
 
   const adminCount = users.filter((u) => u.role === "admin").length;
+  const sorted = React.useMemo(() => sortUsers(users, sort), [users, sort]);
 
   async function handleConfirm() {
     if (!target) return;
@@ -70,15 +120,41 @@ export function UserTable({
 
   return (
     <div className="space-y-3">
-      <div className="hidden grid-cols-[1fr_140px_130px_110px] gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {users.length} {users.length === 1 ? "user" : "users"}
+        </p>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="user-sort" className="text-xs text-muted-foreground">
+            Sort by
+          </Label>
+          <Select
+            id="user-sort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            className="h-9 w-auto text-sm"
+          >
+            {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_LABELS[key]}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      <div
+        className={`hidden ${GRID} gap-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid`}
+      >
         <span>User</span>
         <span>Role</span>
-        <span>Completed</span>
+        <span>Personal tasks</span>
+        <span>This week</span>
         <span className="text-right">Action</span>
       </div>
 
       <ul className="space-y-2">
-        {users.map((user) => {
+        {sorted.map((user) => {
           const isSelf = user.id === currentUserId;
           const isLastAdmin = user.role === "admin" && adminCount <= 1;
           const name = user.display_name || user.email || "Unnamed user";
@@ -86,7 +162,7 @@ export function UserTable({
           return (
             <li key={user.id}>
               <Card>
-                <CardContent className="grid gap-3 p-4 sm:grid-cols-[1fr_140px_130px_110px] sm:items-center">
+                <CardContent className={`grid gap-2 p-4 sm:gap-3 ${GRID} sm:items-center`}>
                   <div className="flex min-w-0 items-center gap-3">
                     {user.avatar_url ? (
                       <Image
@@ -133,11 +209,26 @@ export function UserTable({
                     </span>
                   </div>
 
-                  <div className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{user.completions}</span> tasks
+                  <div className="text-xs text-muted-foreground sm:text-sm">
+                    <span className="sm:hidden">Personal tasks: </span>
+                    <span className="font-semibold text-foreground">{user.personalTasks}</span>
                   </div>
 
-                  <div className="sm:text-right">
+                  <div className="text-xs text-muted-foreground sm:text-sm">
+                    <span className="sm:hidden">This week: </span>
+                    <span className="font-semibold text-foreground">{user.weekPercent}%</span>
+                    <span className="ml-1">
+                      ({user.weekCompleted}/{user.weekTotal})
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/admin/users/${user.id}`}>
+                        <Eye className="h-3.5 w-3.5" />
+                        View
+                      </Link>
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -170,13 +261,13 @@ export function UserTable({
         description={
           target?.role === "admin" ? (
             <>
-              <strong>{target.user.display_name || target.user.email}</strong> will be able to
-              create tasks, schedule entries, manage links, and change other users&apos; roles.
+              Make <strong>{target ? displayName(target.user) : ""}</strong> an admin? Admins can
+              manage team tasks and open the admin panel.
             </>
           ) : (
             <>
-              <strong>{target?.user.display_name || target?.user.email}</strong> will lose access to
-              the admin panel.
+              Demote <strong>{target ? displayName(target.user) : ""}</strong> to a normal user?
+              They will lose access to the admin panel.
             </>
           )
         }

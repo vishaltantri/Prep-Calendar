@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CalendarDays, LogOut, Shield } from "lucide-react";
+import { CalendarDays, ListTodo, LogOut, Shield } from "lucide-react";
 import type { Profile } from "@/lib/types";
+import { ENABLE_PERSONAL_TASKS } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
 import { Button } from "./ui/button";
@@ -58,6 +59,14 @@ export function SiteHeader({
           <Button asChild variant="ghost" size="sm">
             <Link href="/calendar">Calendar</Link>
           </Button>
+          {profile && ENABLE_PERSONAL_TASKS && (
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/my-plan" aria-label="My Plan">
+                <ListTodo className="h-4 w-4 sm:hidden" />
+                <span className="hidden sm:inline">My Plan</span>
+              </Link>
+            </Button>
+          )}
           {profile?.role === "admin" && (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/admin">

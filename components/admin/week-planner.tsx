@@ -24,7 +24,7 @@ import {
   deleteLink,
   moveEntry,
   reorderLinks,
-} from "@/app/admin/actions";
+} from "@/app/actions/planning";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/input";
@@ -38,18 +38,20 @@ import {
   weekdayShort,
 } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import type { AdminEntry, Resource } from "@/lib/types";
+import type { AdminEntry, Resource, Scope } from "@/lib/types";
 import { BulkPasteDialog } from "./bulk-paste-dialog";
 import { LinkEditorDialog, type LinkEditorTarget } from "./link-editor-dialog";
 
 function LinkList({
   entryId,
   resources,
+  scope,
   onEdit,
   onDelete,
 }: {
   entryId: string;
   resources: Resource[];
+  scope: Scope;
   onEdit: (resource: Resource) => void;
   onDelete: (resource: Resource) => void;
 }) {
@@ -61,7 +63,7 @@ function LinkList({
   async function saveOrder(next: Resource[]) {
     const previous = ordered;
     setOrdered(next);
-    const res = await reorderLinks({ entryId, orderedIds: next.map((r) => r.id) });
+    const res = await reorderLinks(scope, { entryId, orderedIds: next.map((r) => r.id) });
     if (!res.ok) {
       setOrdered(previous);
       toast.error(res.message);
@@ -197,13 +199,22 @@ export function WeekPlanner({
   days,
   entries,
   today,
+  scope = "team",
+  heading = "Weekly planner",
+  basePath = "/admin/week",
+  headingLevel = "h1",
 }: {
   weekStart: string;
   days: string[];
   entries: AdminEntry[];
   today: string;
+  scope?: Scope;
+  heading?: string;
+  basePath?: string;
+  headingLevel?: "h1" | "h2";
 }) {
   const router = useRouter();
+  const HeadingTag = headingLevel;
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
   const [linkTarget, setLinkTarget] = React.useState<LinkEditorTarget | null>(null);
   const [bulkContext, setBulkContext] = React.useState<{ entryIds: string[]; label: string } | null>(null);
@@ -258,7 +269,7 @@ export function WeekPlanner({
 
   async function handleMove(entry: AdminEntry, date: string) {
     if (date === entry.scheduled_date) return;
-    const res = await moveEntry({ entryId: entry.id, date });
+    const res = await moveEntry(scope, { entryId: entry.id, date });
     if (res.ok) {
       toast.success(`Moved to ${weekdayShort(date)}, ${formatShortDate(date)}`);
       router.refresh();
@@ -270,7 +281,7 @@ export function WeekPlanner({
   async function handleDeleteEntry() {
     if (!deleteEntryTarget) return;
     setBusy(true);
-    const res = await deleteEntry({ entryId: deleteEntryTarget.id });
+    const res = await deleteEntry(scope, { entryId: deleteEntryTarget.id });
     setBusy(false);
     if (res.ok) {
       toast.success(res.message);
@@ -284,7 +295,7 @@ export function WeekPlanner({
   async function handleDeleteLink() {
     if (!deleteLinkTarget) return;
     setBusy(true);
-    const res = await deleteLink({ id: deleteLinkTarget.id });
+    const res = await deleteLink(scope, { id: deleteLinkTarget.id });
     setBusy(false);
     if (res.ok) {
       toast.success(res.message);
@@ -297,7 +308,7 @@ export function WeekPlanner({
 
   async function handleCopyLastWeek() {
     setBusy(true);
-    const res = await copyLastWeek({ weekStart, includeLinks: copyLinks });
+    const res = await copyLastWeek(scope, { weekStart, includeLinks: copyLinks });
     setBusy(false);
     if (res.ok) {
       toast.success(res.message);
@@ -316,22 +327,22 @@ export function WeekPlanner({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Weekly planner</h1>
+          <HeadingTag className="text-2xl font-bold tracking-tight">{heading}</HeadingTag>
           <p className="text-sm text-muted-foreground">
             {formatShortDate(days[0])} – {formatShortDate(days[6])}, {days[6].slice(0, 4)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button asChild variant="outline" size="icon" aria-label="Previous week">
-            <Link href={`/admin/week?w=${prevWeek}`}>
+            <Link href={`${basePath}?w=${prevWeek}`}>
               <ChevronLeft className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild variant={weekStart === thisWeek ? "default" : "outline"} size="sm">
-            <Link href={`/admin/week?w=${thisWeek}`}>This week</Link>
+            <Link href={`${basePath}?w=${thisWeek}`}>This week</Link>
           </Button>
           <Button asChild variant="outline" size="icon" aria-label="Next week">
-            <Link href={`/admin/week?w=${nextWeek}`}>
+            <Link href={`${basePath}?w=${nextWeek}`}>
               <ChevronRight className="h-4 w-4" />
             </Link>
           </Button>
@@ -479,6 +490,7 @@ export function WeekPlanner({
                         key={entry.resources.map((r) => `${r.id}:${r.position}`).join(",")}
                         entryId={entry.id}
                         resources={entry.resources}
+                        scope={scope}
                         onEdit={(resource) =>
                           setLinkTarget({ mode: "edit", entryId: entry.id, resource })
                         }
@@ -520,13 +532,14 @@ export function WeekPlanner({
         })}
       </div>
 
-      <LinkEditorDialog target={linkTarget} onClose={() => setLinkTarget(null)} />
+      <LinkEditorDialog target={linkTarget} onClose={() => setLinkTarget(null)} scope={scope} />
 
       <BulkPasteDialog
         open={bulkContext !== null}
         onOpenChange={(open) => !open && setBulkContext(null)}
         entryIds={bulkContext?.entryIds ?? []}
         contextLabel={bulkContext?.label ?? ""}
+        scope={scope}
       />
 
       <ConfirmDialog
@@ -537,7 +550,8 @@ export function WeekPlanner({
           <>
             Delete <strong>{deleteEntryTarget?.task.title}</strong> from{" "}
             {deleteEntryTarget ? formatShortDate(deleteEntryTarget.scheduled_date) : ""}? Its links
-            and everyone&apos;s completion records for it will also be removed.
+            and {scope === "personal" ? "your" : "everyone's"} completion records for it will also
+            be removed.
           </>
         }
         confirmLabel="Delete entry"

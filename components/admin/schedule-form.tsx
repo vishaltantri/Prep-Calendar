@@ -4,17 +4,25 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Check } from "lucide-react";
 import { toast } from "sonner";
-import { scheduleTask } from "@/app/admin/actions";
+import { scheduleTask } from "@/app/actions/planning";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { addDaysStr, getComingWeekRange, weekdayShort, formatShortDate } from "@/lib/dates";
 import { expandRecurrence, WEEKDAY_OPTIONS } from "@/lib/recurrence";
 import { chipClass } from "@/lib/colors";
-import type { Task } from "@/lib/types";
+import type { Scope, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function ScheduleForm({ tasks, today }: { tasks: Task[]; today: string }) {
+export function ScheduleForm({
+  tasks,
+  today,
+  scope = "team",
+}: {
+  tasks: Task[];
+  today: string;
+  scope?: Scope;
+}) {
   const router = useRouter();
   const defaults = React.useMemo(() => getComingWeekRange(today), [today]);
 
@@ -75,7 +83,7 @@ export function ScheduleForm({ tasks, today }: { tasks: Task[]; today: string })
     }
     setBusy(true);
     setResult(null);
-    const res = await scheduleTask({ taskId, weekdays: weekdaysArray, start, end });
+    const res = await scheduleTask(scope, { taskId, weekdays: weekdaysArray, start, end });
     setBusy(false);
     if (res.ok) {
       toast.success(res.message);
@@ -96,7 +104,9 @@ export function ScheduleForm({ tasks, today }: { tasks: Task[]; today: string })
     return (
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          Create a task in the task library first, then come back to schedule it.
+          {scope === "personal"
+            ? "Create a personal task first, then come back to schedule it."
+            : "Create a task in the task library first, then come back to schedule it."}
         </CardContent>
       </Card>
     );

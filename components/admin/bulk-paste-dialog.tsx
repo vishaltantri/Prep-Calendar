@@ -3,23 +3,25 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { addLinksToEntries } from "@/app/admin/actions";
+import { addLinksToEntries } from "@/app/actions/planning";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label, Select, Textarea } from "@/components/ui/input";
 import { parseBulkPaste } from "@/lib/bulkPaste";
 import { LINK_TYPE_LABELS } from "@/lib/linkType";
-import type { LinkType } from "@/lib/types";
+import type { LinkType, Scope } from "@/lib/types";
 
 const TYPES: LinkType[] = ["video", "article", "problem", "other"];
 
 function BulkPasteForm({
   entryIds,
   contextLabel,
+  scope,
   onClose,
 }: {
   entryIds: string[];
   contextLabel: string;
+  scope: Scope;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -43,7 +45,7 @@ function BulkPasteForm({
       return;
     }
     setBusy(true);
-    const res = await addLinksToEntries({
+    const res = await addLinksToEntries(scope, {
       entryIds,
       links: validLines.map(({ title, url, type }) => ({ title, url, type })),
     });
@@ -139,11 +141,13 @@ export function BulkPasteDialog({
   onOpenChange,
   entryIds,
   contextLabel,
+  scope = "team",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entryIds: string[];
   contextLabel: string;
+  scope?: Scope;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -157,6 +161,7 @@ export function BulkPasteDialog({
             key={entryIds.join(",")}
             entryIds={entryIds}
             contextLabel={contextLabel}
+            scope={scope}
             onClose={() => onOpenChange(false)}
           />
         )}
