@@ -103,7 +103,7 @@ export function ScheduleForm({
   if (tasks.length === 0) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground sm:py-10">
           {scope === "personal"
             ? "Create a personal task first, then come back to schedule it."
             : "Create a task in the task library first, then come back to schedule it."}
@@ -118,7 +118,7 @@ export function ScheduleForm({
         <CardHeader>
           <CardTitle>Schedule a task</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0 sm:pt-0">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <Label htmlFor="task-pick">Task</Label>
@@ -236,7 +236,7 @@ export function ScheduleForm({
                   }.`}
             </p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0 sm:pt-0">
             {preview.length > 0 && (
               <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
                 {preview.map((date) => (

@@ -305,7 +305,7 @@ export default async function AdminUserDetailPage({
             Previous 7 days and next 7 days. Team and personal tasks, with done / not done.
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0 sm:pt-0">
           <ul className="divide-y divide-border">
             {activityDays.map((day) => {
               const dayEntries = entriesByDate[day] ?? [];

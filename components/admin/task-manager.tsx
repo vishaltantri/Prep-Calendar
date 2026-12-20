@@ -101,7 +101,7 @@ export function TaskManager({
 
       {visible.length === 0 ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          <CardContent className="py-10 text-center text-sm text-muted-foreground sm:py-10">
             {emptyText}
           </CardContent>
         </Card>
@@ -109,8 +109,8 @@ export function TaskManager({
         <ul className="grid gap-3 sm:grid-cols-2">
           {visible.map((task) => (
             <li key={task.id}>
-              <Card className={cn(task.archived && "opacity-70")}>
-                <CardContent className="flex flex-col gap-3 p-4">
+              <Card className={cn("flex h-full flex-col", task.archived && "opacity-70")}>
+                <CardContent className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span

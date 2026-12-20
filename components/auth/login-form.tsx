@@ -87,7 +87,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         <CardTitle className="text-xl">Welcome back</CardTitle>
         <CardDescription>Log in to mark tasks done and track your streak.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-0 sm:pt-0">
         {initialError && (
           <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
             Login failed. Try again.

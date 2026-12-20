@@ -46,7 +46,7 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
   if (tasks.length === 0) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground sm:py-10">
           No personal tasks yet.
         </CardContent>
       </Card>
@@ -74,7 +74,7 @@ export function PersonalTasksTable({ tasks }: { tasks: AdminPersonalTask[] }) {
           return (
             <li key={task.id}>
               <Card>
-                <CardContent className="p-0">
+                <CardContent className="p-0 sm:p-0">
                   <button
                     type="button"
                     onClick={() => setOpenTaskId(task.id)}

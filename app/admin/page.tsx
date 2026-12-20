@@ -130,7 +130,7 @@ export default async function AdminHomePage() {
         <CardHeader>
           <CardTitle>This week at a glance</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0 sm:pt-0">
           <div className="grid gap-2 sm:grid-cols-7">
             {days.map((day) => (
               <div

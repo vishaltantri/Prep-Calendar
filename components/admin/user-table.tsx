@@ -111,7 +111,7 @@ export function UserTable({
   if (users.length === 0) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground sm:py-10">
           No users yet. People appear here after their first login.
         </CardContent>
       </Card>
@@ -162,7 +162,7 @@ export function UserTable({
           return (
             <li key={user.id}>
               <Card>
-                <CardContent className={`grid gap-2 p-4 sm:gap-3 ${GRID} lg:items-center`}>
+                <CardContent className={`grid gap-2 p-4 sm:gap-3 sm:p-4 ${GRID} lg:items-center`}>
                   <div className="flex min-w-0 items-center gap-3">
                     {user.avatar_url ? (
                       <Image
